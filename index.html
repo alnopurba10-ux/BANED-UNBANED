@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNBANED POINT BY TOKO POINT</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #0b0c10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+            position: relative;
+            transition: background-color 0.1s ease;
+        }
+
+        #rainCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            background-color: #111a14;
+            padding: 35px 25px;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 440px;
+            border: 1px solid rgba(37, 211, 102, 0.1);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            transition: border-color 0.5s ease, box-shadow 0.5s ease;
+        }
+
+        .container.mode-unban { border: 2px solid #0072ff; box-shadow: 0 0 25px rgba(0, 114, 255, 0.25); }
+        .container.mode-ban { border: 2px solid #ff4b2b; box-shadow: 0 0 25px rgba(255, 75, 43, 0.25); }
+
+        .top-navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+            background: rgba(11, 12, 16, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .top-navbar h1 { color: #25d366; font-size: 18px; font-weight: 800; letter-spacing: 0.5px; }
+        .navbar-right { display: flex; align-items: center; gap: 12px; }
+
+        .top-navbar .logo-top { width: 35px; height: 35px; border-radius: 50%; object-fit: cover; border: 1.5px solid #25d366; cursor: pointer; transition: transform 0.2s; }
+        .top-navbar .logo-top:hover { transform: scale(1.1); }
+        
+        .shield-container { display: flex; justify-content: center; margin-bottom: 20px; }
+        .shield-icon {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 2px solid #25d366;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(37, 211, 102, 0.05);
+        }
+        .shield-icon svg { width: 35px; height: 35px; fill: #25d366; }
+
+        .page-title { text-align: center; color: #ffffff; font-size: 20px; font-weight: 700; margin-bottom: 8px; letter-spacing: 0.5px; }
+        .page-subtitle { text-align: center; color: #718076; font-size: 13px; margin-bottom: 30px; }
+
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-size: 11px; color: #8da294; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+        
+        .input-wrapper { position: relative; display: flex; align-items: center; }
+        .input-wrapper .field-icon { position: absolute; left: 15px; width: 18px; height: 18px; fill: #55695c; pointer-events: none; }
+
+        input[type="text"], input[type="password"], select {
+            width: 100%;
+            padding: 15px 15px 15px 45px;
+            border: 1px solid #202e25;
+            border-radius: 12px;
+            background-color: #17241c;
+            color: #fff;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        select { padding-left: 15px; cursor: pointer; appearance: none; }
+
+        input:focus, select:focus { outline: none; border-color: #25d366; background-color: #1c2d22; }
+
+        .toggle-password { position: absolute; right: 15px; background: none; border: none; cursor: pointer; z-index: 5; }
+        .toggle-password svg { width: 18px; height: 18px; fill: #55695c; }
+
+        .btn-primary {
+            width: 100%; padding: 15px; background: #25d366; border: none; border-radius: 12px;
+            color: #0b0c10; font-size: 15px; font-weight: 700; display: flex; justify-content: center;
+            align-items: center; gap: 8px; cursor: pointer; transition: all 0.2s ease; text-transform: uppercase; margin-top: 10px;
+        }
+        .btn-primary:hover { background: #20b855; transform: translateY(-1px); }
+
+        .divider-text { text-align: center; margin: 25px 0 15px 0; font-size: 11px; color: #55695c; text-transform: uppercase; }
+        .btn-outline { width: 100%; padding: 14px; background: transparent; border: 1px solid #25d366; border-radius: 12px; color: #25d366; font-size: 14px; font-weight: 700; cursor: pointer; text-transform: uppercase; }
+
+        .dashboard-header { text-align: center; font-size: 20px; font-weight: 800; margin-bottom: 25px; transition: all 0.5s; }
+        .container.mode-unban .dashboard-header { color: #00c6ff; text-shadow: 0 0 10px rgba(0, 198, 255, 0.4); }
+        .container.mode-ban .dashboard-header { color: #ff416c; text-shadow: 0 0 10px rgba(255, 65, 108, 0.4); }
+
+        .category-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn { flex: 1; padding: 14px 5px; font-size: 12px; font-weight: bold; text-align: center; border-radius: 8px; cursor: pointer; border: 1px solid #202e25; background: #17241c; color: #718076; transition: all 0.3s; }
+        .tab-btn.active-unban { background: rgba(0, 114, 255, 0.1); border-color: #0072ff; color: #00c6ff; }
+        .tab-btn.active-ban { background: rgba(255, 75, 43, 0.1); border-color: #ff4b2b; color: #ff416c; }
+
+        .circle-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 20px 0; justify-items: center; }
+        .circle-item {
+            width: 48px; height: 48px; background: #17241c; border: 1px solid #202e25; color: #8da294;
+            font-size: 14px; font-weight: bold; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; position: relative;
+        }
+        .circle-item:hover { border-color: #25d366; color: #fff; }
+        .circle-item.selected-unban { background: #0072ff !important; color: #fff !important; border-color: #00c6ff !important; }
+        .circle-item.selected-ban { background: #ff4b2b !important; color: #fff !important; border-color: #ff416c !important; }
+
+        .logout-link { text-align: center; margin-top: 20px; font-size: 13px; color: #ff4b2b; cursor: pointer; font-weight: bold; display: block; }
+
+        /* Modal Overlay */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(5, 7, 10, 0.85); backdrop-filter: blur(6px); display: flex; justify-content: center; align-items: center; z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-box { background: #111a14; padding: 25px; border-radius: 18px; width: 95%; max-width: 420px; border: 1px solid #25d366; text-align: center; transform: scale(0.9); transition: transform 0.3s ease; }
+        .modal-box.alert-error { border-color: #ff4b2b; }
+        .modal-overlay.active .modal-box { transform: scale(1); }
+        .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 15px; color: #25d366; }
+        .modal-box.alert-error .modal-title { color: #ff4b2b; }
+        
+        .modal-text { background-color: #0b0c10; padding: 15px; border-radius: 10px; font-size: 13px; color: #e0e6ed; line-height: 1.5; margin-bottom: 20px; text-align: left; border-left: 4px solid #25d366; max-height: 320px; overflow-y: auto; }
+        .modal-box.alert-error .modal-text { border-left-color: #ff4b2b; text-align: center; }
+        
+        .modal-buttons { display: flex; gap: 10px; }
+        .modal-buttons button { padding: 12px; font-size: 14px; font-weight: bold; border-radius: 8px; border: none; cursor: pointer; flex: 1; }
+        .btn-modal-close { background: #202e25; color: #8da294; }
+        .btn-modal-alert { background: #ff4b2b; color: white; }
+        .btn-modal-success { background: #25d366; color: #0b0c10; }
+
+        /* Style Tambahan Info Akun di Modal */
+        .info-detail-akun { margin-bottom: 15px; border-bottom: 1px dashed #202e25; padding-bottom: 10px; }
+        .info-detail-akun p { margin-bottom: 5px; font-size: 13px; }
+        .info-detail-akun strong { color: #25d366; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navbar -->
+    <div class="top-navbar">
+        <h1>BY POINT STORE</h1>
+        <div class="navbar-right">
+            <img src="https://files.catbox.moe/1z6ipl.jpg" alt="Logo" class="logo-top" onclick="bukaModalProfil()" title="Klik untuk info & edit profil">
+        </div>
+    </div>
+
+    <canvas id="rainCanvas"></canvas>
+
+    <div class="container" id="app-container">
+
+        <!-- ================= LOG IN ================= -->
+        <div id="login-page">
+            <div class="shield-container">
+                <div class="shield-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
+                </div>
+            </div>
+            <h2 class="page-title">MASUK KE AKUN ANDA</h2>
+            <p class="page-subtitle">Masukkan nama pengguna & kata sandi untuk login</p>
+            
+            <div class="form-group">
+                <label>NAMA BELAKANG (USERNAME)</label>
+                <div class="input-wrapper">
+                    <svg class="field-icon" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5-4-8-4z"/></svg>
+                    <input type="text" id="login-user" placeholder="Masukkan nama pengguna" oninput="bersihkanInput(this)">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>KATA SANDI</label>
+                <div class="input-wrapper pass-type">
+                    <svg class="field-icon" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+                    <input type="password" id="login-pass" placeholder="Masukkan kata sandi" oninput="bersihkanInput(this)">
+                    <button type="button" class="toggle-password" onclick="togglePasswordVisibility('login-pass')">
+                        <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <button class="btn-primary" onclick="prosesLogin()">LOGIN</button>
+            <p class="divider-text">JIKA BLM MEMILIKI AKUN, SILAHKAN REGISTER</p>
+            <button class="btn-outline" onclick="tampilPage('register-page')">DAFTAR</button>
+        </div>
+
+        <!-- ================= REGISTER ================= -->
+        <div id="register-page" class="hidden">
+            <h2 class="page-title">DAFTAR AKUN BARU</h2>
+            <p class="page-subtitle">Silahkan buat akun Anda untuk mengakses sistem</p>
+            
+            <div class="form-group">
+                <label>NAMA BELAKANG (USERNAME)</label>
+                <div class="input-wrapper">
+                    <input type="text" id="reg-user" placeholder="Buat nama pengguna" oninput="bersihkanInput(this)">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>KATA SANDI</label>
+                <div class="input-wrapper pass-type">
+                    <input type="password" id="reg-pass" placeholder="Buat kata sandi" oninput="bersihkanInput(this)">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>ULANGI KATA SANDI</label>
+                <div class="input-wrapper pass-type">
+                    <input type="password" id="reg-pass2" placeholder="Ulangi kata sandi" oninput="bersihkanInput(this)">
+                </div>
+            </div>
+
+            <button class="btn-primary" onclick="prosesRegister()">DAFTAR SEKARANG</button>
+            <p class="divider-text">Sudah memiliki akun?</p>
+            <button class="btn-outline" onclick="tampilPage('login-page')">KEMBALI KE LOGIN</button>
+        </div>
+
+        <!-- ================= MAIN DASHBOARD ================= -->
+        <div id="main-page" class="hidden">
+            <h2 class="dashboard-header" id="dash-title">UNBANED POINT</h2>
+            
+            <label>PILIH KATEGORI AKSI:</label>
+            <div class="category-tabs">
+                <div class="tab-btn active-unban" id="tab-unban" onclick="gantiKategori('unban')">1. UNBANED</div>
+                <div class="tab-btn" id="tab-ban" onclick="gantiKategori('ban')">2. BANED</div>
+            </div>
+
+            <!-- Konten Utama (Unban/Ban) -->
+            <div id="operational-content">
+                <div class="form-group">
+                    <label id="phone-label">MASUKKAN NOMOR TARGET:</label>
+                    <div class="input-wrapper" style="padding-left:0px;">
+                        <input type="text" id="target-phone" placeholder="Contoh: 62899xxxxxxx" oninput="perbaruiTeksTarget()" style="padding-left:15px;">
+                    </div>
+                </div>
+                <label style="margin-bottom: 5px;">PILIH NOMOR URUTAN NASKAH TEKS:</label>
+                <div class="circle-grid" id="circle-container"></div>
+                <button class="btn-primary" id="btn-submit-main" onclick="prosesKirimEmail()">[KIRIM DATA]</button>
+            </div>
+            
+            <span class="logout-link" onclick="logout()">Logout</span>
+        </div>
+    </div>
+
+    <!-- JENDELA POP-UP UTAMA (MODAL SYSTEM & PREVIEW) -->
+    <div class="modal-overlay" id="text-modal">
+        <div class="modal-box" id="modal-box-element">
+            <div class="modal-title" id="modal-title-text">SYSTEM NOTICE</div>
+            <div class="modal-text" id="modal-content-text">Isi pesan...</div>
+            <div class="modal-buttons" id="modal-buttons-container"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- ENGINE BACKGROUND HUJAN ---
+        const canvas = document.getElementById('rainCanvas');
+        const ctx = canvas.getContext('2d');
+        let rintikHujan = [], kecepatanHujan = 1.2, warnaHujan = 'rgba(37, 211, 102, 0.25)', jumlahMaksimalRintik = 80, aktifkanPetir = false, intensitasKilatan = 0;
+
+        function aturUkuranCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', aturUkuranCanvas); aturUkuranCanvas();
+        function buatRintikHujan() {
+            rintikHujan = [];
+            for (let i = 0; i < jumlahMaksimalRintik; i++) { rintikHujan.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, panjang: Math.random() * 15 + 10, tebal: Math.random() * 1.2 + 0.5, speed: Math.random() * 5 + 4 }); }
+        }
+        function animasiHujanDanPetir() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (aktifkanPetir) {
+                if (Math.random() > 0.985 && intensitasKilatan <= 0) intensitasKilatan = Math.random() * 0.4 + 0.2; 
+                if (intensitasKilatan > 0) { intensitasKilatan -= 0.04; document.body.style.backgroundColor = `rgba(255, 220, 220, ${intensitasKilatan})`; } 
+                else { document.body.style.backgroundColor = "#0b0c10"; }
+            } else { document.body.style.backgroundColor = "#0b0c10"; }
+            ctx.strokeStyle = warnaHujan;
+            for (let i = 0; i < rintikHujan.length; i++) {
+                let p = rintikHujan[i]; ctx.beginPath(); ctx.lineWidth = p.tebal; ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y + p.panjang); ctx.stroke();
+                p.y += p.speed * kecepatanHujan; if (p.y > canvas.height) { p.y = -p.panjang; p.x = Math.random() * canvas.width; }
+            }
+            requestAnimationFrame(animasiHujanDanPetir);
+        }
+        buatRintikHujan(); animasiHujanDanPetir();
+
+        function setelIntensitasHujan(mode) {
+            if (mode === 'normal') { kecepatanHujan = 1.2; jumlahMaksimalRintik = 60; warnaHujan = 'rgba(37, 211, 102, 0.2)'; aktifkanPetir = false; }
+            else if (mode === 'unban') { kecepatanHujan = 1.5; jumlahMaksimalRintik = 90; warnaHujan = 'rgba(0, 198, 255, 0.35)'; aktifkanPetir = false; }
+            else if (mode === 'ban') { kecepatanHujan = 3.5; jumlahMaksimalRintik = 230; warnaHujan = 'rgba(255, 65, 108, 0.55)'; aktifkanPetir = true; }
+            buatRintikHujan(); 
+        }
+
+        function togglePasswordVisibility(idInput) { const field = document.getElementById(idInput); field.type = (field.type === "password") ? "text" : "password"; }
+
+        // --- ANTI SPASI & ANTI HURUF BESAR OTOMATIS ---
+        function bersihkanInput(inputElement) {
+            inputElement.value = inputElement.value.toLowerCase().replace(/\s/g, '');
+        }
+
+        // --- NASKAH DATA TEMPLATE PANJANG & FORMAL ---
+        const templatTeksUnban = [
+            "Halo Dukungan WhatsApp,\n\nAkun saya dengan nomor {NOMOR} baru saja dinonaktifkan tanpa alasan yang jelas. Saya sangat yakin tidak melakukan pelanggaran syarat dan ketentuan. Mohon bantuannya untuk meninjau dan mengaktifkan kembali nomor tersebut secepatnya. Terima kasih banyak.",
+            "Dear WhatsApp Support,\n\nPlease reactivate my WhatsApp account for phone number {NOMOR}. I think there was a technical error or mistake as I didn't violate any platform terms. This is my primary number for family contact, thank you.",
+            "Yth. Tim Peninjau WhatsApp,\n\nNomor saya {NOMOR} terblokir secara mendadak dari layanan sistem. Tolong bantu periksa kembali log sistem Anda secara manual karena saya selalu mematuhi semua aturan komunitas. Saya sangat mengharapkan pemulihannya.",
+            "Hello Technical Support Team,\n\nMy WhatsApp number {NOMOR} has been banned system-wide. I use this number daily for my highly important community communications. Please help lift this suspension immediately.",
+            "Kepada Tim WhatsApp,\n\nMohon bantuannya untuk memulihkan akun WhatsApp saya dengan nomor {NOMOR} yang terkena pemblokiran sepihak. Nomor ini sangat bersih dari spam dan aktivitas mencurigakan lainnya.",
+            "Dear Customer Safety Operations,\n\nI request an immediate manual review of the restriction placed on my phone number {NOMOR}. I have always strictly followed the service policies. Thank you for your assistance.",
+            "Halo Admin WhatsApp,\n\nAkun saya {NOMOR} diblokir karena adanya masalah keamanan sistem yang salah mengidentifikasi aktivitas saya. Mohon bantuannya untuk verifikasi ulang kepemilikan dan memulihkan akses saya.",
+            "To The WhatsApp Evaluation Unit,\n\nI standardly use my WhatsApp line {NOMOR} and haven't sent spam to anyone. Please lift the recent suspension on my mobile device identifier as soon as possible.",
+            "Halo Layanan Pelanggan,\n\nNomor WhatsApp utama saya {NOMOR} terblokir otomatis oleh sistem keamanan. Mohon untuk diaktifkan kembali agar saya bisa kembali berkomunikasi dengan relasi saya. Terima kasih.",
+            "Dear WhatsApp Verification Officers,\n\nPlease unban my personal phone number {NOMOR} at your earliest convenience. Thank you support team for your rapid and swift response regarding this appeal.",
+            "[UNBAN STRATEGI #11]\n\nUrgent high-priority appeal to restore communication access for the node identifier {NOMOR}. System logs flagged a false positive behavior pattern under automated security clause 404. Manual investigation requested.",
+            "[UNBAN STRATEGI #12]\n\nSaya mengajukan banding tingkat lanjut untuk pemulihan instan nomor WhatsApp {NOMOR}. Seluruh aktivitas percakapan pada enkripsi perangkat ini adalah legal dan memenuhi standar hak privasi konsumen.",
+            "[UNBAN STRATEGI #13]\n\nWhatsApp Security Investigation Division,\n\nPlease verify data logs regarding mobile link {NOMOR} and revert execution immediately. False network parameters triggered an algorithmic automatic lockdown.",
+            "[UNBAN STRATEGI #14]\n\nMohon ditinjau ulang secara manual pembatasan ketat pada nomor telepon {NOMOR}. Ini merupakan alat koordinasi bisnis krusial yang tidak pernah melakukan pelanggaran kebijakan distribusi pesan massal.",
+            "[UNBAN STRATEGI #15]\n\nAdvanced Appeal Request:\n\nDirect suspension clearance for mobile identifier {NOMOR} due to total absence of protocol infringement or user-end security threats. Re-verify encryption handshake."
+        ];
+
+        const templatTeksBaned = [
+            "Dear WhatsApp Safety Team,\n\nI officially report suspicious harmful activities from the account {NOMOR}. This user is consistently sending spam links across multiple public groups. Terminate this account immediately.",
+            "Kepada Tim Keamanan WhatsApp,\n\nSaya ingin melaporkan nomor telepon {NOMOR} atas dugaan spamming massal dan indikasi penipuan finansial berkedok undian. Mohon segera diblokir demi kenyamanan bersama.",
+            "Emergency Security Report:\n\nPolicy Abuse Violation detected. Please restrict the WhatsApp user handling the mobile number {NOMOR} due to constant harassment and malicious activity reports in our sector.",
+            "Halo WhatsApp Support,\n\nMohon segera nonaktifkan nomor {NOMOR} dari platform Anda. Nomor ini aktif mengirimkan pesan phishing berbahaya serta link bervirus kepada ratusan orang asing di luar kontak.",
+            "Notice of System Abuse Report:\n\nThis is an official report against number {NOMOR}. This entity has systematically broken WhatsApp code of conduct using unauthorized automated apps and unofficial modification clients.",
+            "To The Anti-Fraud Support Team,\n\nPlease ban and blacklist the account {NOMOR}. The owner is actively performing malicious social engineering attacks and collecting fake data updates from innocent entities.",
+            "Yth. Tim Anti-Spam WhatsApp,\n\nMohon matikan total akun {NOMOR} karena terbukti menggunakan bot pihak ketiga untuk mengirim pesan massal komersial otomatis secara ilegal dan sangat mengganggu pengguna lain.",
+            "Violation Notification Request,\n\nI urgently request the instantaneous suspension of the account registered under number {NOMOR} for flooding official communication lines with malicious spam contents.",
+            "Dear Customer Relations and Cyber Security Node,\n\nWe found a critical privacy breach originating from account number {NOMOR}. Please verify the suspicious packet data and drop a permanent restriction ban.",
+            "Report Abuse Account Access,\n\nKindly inspect the profile belonging to target user {NOMOR}. This device has been highly flagged for scamming and phishing setups within local digital communities.",
+            "[BANNED STRATEGI #11]\n\nCritical Threat Intelligence Feed:\n\nInstant block order required for device entity {NOMOR}. Threat logs confirm systematic exploitation violating core safety encryption and endpoint user safety guidelines.",
+            "[BANNED STRATEGI #12]\n\nLaporan Pelanggaran Berat Perlindungan Data:\n\nHarap bekukan permanen akun WhatsApp {NOMOR} karena terdeteksi menjalankan aktivitas terlarang bypass sistem API resmi untuk tujuan merusak ekosistem grup.",
+            "[BANNED STRATEGI #13]\n\nHigh-Priority Operational Alert:\n\nImmediate termination requested for target phone network node {NOMOR} due to severe and continuous distribution of spyware and malware tracking links.",
+            "[BANNED STRATEGI #14]\n\nTim Keamanan Forensik WhatsApp,\n\nNomor target {NOMOR} terdeteksi kuat melakukan tindakan kloning akun pihak lain untuk tindakan kriminal penipuan digital terstruktur. Segera jatuhkan penalti suspend.",
+            "[BANNED STRATEGI #15]\n\nSevere Terms of Service Violation Report:\n\nSuspend network node {NOMOR} instantly to mitigate further automated damage across localized broadcast channels. Unauthorized packet sender detected."
+        ];
+
+        let teksYangDihasilkan = "", kategoriAktif = "unban", indexTerpilih = -1, currentUsername = "";
+
+        window.onload = function() {
+            if (localStorage.getItem("isLoggedIn") === "true") {
+                currentUsername = localStorage.getItem("activeUser") || "default";
+                tampilPage('main-page'); gantiKategori('unban');
+            } else {
+                tampilPage('login-page');
+            }
+        };
+
+        function gantiKategori(kategori) {
+            kategoriAktif = kategori;
+            const containerBox = document.getElementById('app-container');
+            const tabUnban = document.getElementById('tab-unban');
+            const tabBan = document.getElementById('tab-ban');
+            const phoneLabel = document.getElementById('phone-label');
+            const btnSubmit = document.getElementById('btn-submit-main');
+            const dashTitle = document.getElementById('dash-title');
+
+            teksYangDihasilkan = ""; indexTerpilih = -1; setelIntensitasHujan(kategori);
+            tabUnban.className = "tab-btn"; tabBan.className = "tab-btn";
+
+            if (kategori === 'unban') {
+                containerBox.className = "container mode-unban"; tabUnban.className = "tab-btn active-unban";
+                phoneLabel.innerText = "MASUKKAN NOMOR WHATSAPP TARGET (UNBAN):"; phoneLabel.style.color = "#00c6ff";
+                btnSubmit.innerText = "[KIRIM DATA UNBANED]"; dashTitle.innerText = "UNBANED SYSTEM"; loadLingkaranMenu(15);
+            } else if (kategori === 'ban') {
+                containerBox.className = "container mode-ban"; tabBan.className = "tab-btn active-ban";
+                phoneLabel.innerText = "MASUKKAN NOMOR WHATSAPP TARGET (BANNED):"; phoneLabel.style.color = "#ff416c";
+                btnSubmit.innerText = "[KIRIM DATA BANED]"; dashTitle.innerText = "BANNED SYSTEM"; loadLingkaranMenu(15);
+            }
+        }
+
+        function loadLingkaranMenu(jumlah) {
+            const container = document.getElementById('circle-container'); container.innerHTML = ''; 
+            for (let index = 0; index < jumlah; index++) {
+                const circle = document.createElement('div'); circle.className = 'circle-item'; circle.innerText = index + 1;
+                circle.onclick = function() {
+                    document.querySelectorAll('.circle-item').forEach(el => el.classList.remove('selected-unban', 'selected-ban'));
+                    indexTerpilih = index; circle.classList.add(kategoriAktif === "unban" ? 'selected-unban' : 'selected-ban');
+                    prosesGenerateTeks();
+                    bukaModalTeks(index + 1, teksYangDihasilkan);
+                };
+                container.appendChild(circle);
+            }
+        }
+
+        function perbaruiTeksTarget() { if(indexTerpilih !== -1) prosesGenerateTeks(); }
+        function prosesGenerateTeks() {
+            let nomorHp = document.getElementById('target-phone').value.trim();
+            if(!nomorHp) opacity = "[Masukkan Nomor HP Target]";
+            let templateAsli = (kategoriAktif === "unban") ? templatTeksUnban[indexTerpilih === -1 ? 0 : indexTerpilih] : templatTeksBaned[indexTerpilih === -1 ? 0 : indexTerpilih];
+            teksYangDihasilkan = templateAsli.replace("{NOMOR}", nomorHp);
+        }
+
+        // ================= POP-UP EDIT PROFIL / USER DATA =================
+        function bukaModalProfil() {
+            if (localStorage.getItem("isLoggedIn") !== "true") return;
+            
+            const savedPass = localStorage.getItem("user_" + currentUsername) || "";
+            const modal = document.getElementById('text-modal');
+            document.getElementById('modal-box-element').className = "modal-box";
+            document.getElementById('modal-title-text').innerText = "👤 PROFIL DASHBOARD";
+            
+            let htmlContent = `
+                <div class="info-detail-akun">
+                    <p>Username Aktif: <strong>${currentUsername}</strong></p>
+                    <p>Password Aktif: <strong>${savedPass}</strong></p>
+                </div>
+                <div style="text-align: left; margin-top: 10px;">
+                    <label style="font-size:10px;">GANTI USERNAME BARU</label>
+                    <input type="text" id="update-user" value="${currentUsername}" placeholder="Masukkan username baru" oninput="bersihkanInput(this)" style="margin-bottom:12px; padding-left:15px;">
+                    
+                    <label style="font-size:10px;">GANTI PASSWORD BARU</label>
+                    <input type="password" id="update-pass" value="${savedPass}" placeholder="Masukkan password baru" oninput="bersihkanInput(this)" style="padding-left:15px;">
+                </div>
+            `;
+            
+            document.getElementById('modal-content-text').innerHTML = htmlContent;
+            document.getElementById('modal-buttons-container').innerHTML = `
+                <button class="btn-modal-close" onclick="tutupModal()">BATAL</button>
+                <button class="btn-modal-success" onclick="prosesPerbaruiProfil()">PERBARUI</button>
+            `;
+            modal.classList.add('active');
+        }
+
+        function prosesPerbaruiProfil() {
+            const newUser = document.getElementById('update-user').value.trim();
+            const newPass = document.getElementById('update-pass').value;
+
+            if(!newUser || !newPass) { alert("Username dan Password tidak boleh kosong!"); return; }
+
+            // Jika mengganti username ke nama lain, pastikan tidak crash dengan user lama
+            if(newUser !== currentUsername && localStorage.getItem("user_" + newUser) !== null) {
+                tutupModal();
+                setTimeout(() => { panggilAlertError("Username baru sudah digunakan orang lain!"); }, 200);
+                return;
+            }
+
+            // Hapus data session lama jika ganti nama user
+            if(newUser !== currentUsername) {
+                localStorage.removeItem("user_" + currentUsername);
+            }
+
+            // Daftarkan kredensial baru
+            localStorage.setItem("user_" + newUser, newPass);
+            localStorage.setItem("activeUser", newUser);
+            currentUsername = newUser;
+
+            tutupModal();
+            setTimeout(() => { panggilAlertSukses("Profil berhasil diperbarui!"); }, 200);
+        }
+
+        // ================= ENGINE UTAMA INTERFASE SYSTEM =================
+
+        function prosesKirimEmail() {
+            let nomorHp = document.getElementById('target-phone').value.trim();
+            if(!nomorHp) { panggilAlertError("Harap masukkan nomor WhatsApp target!"); return; }
+            if(indexTerpilih === -1) { panggilAlertError("Silahkan pilih nomor lingkaran!"); return; }
+            prosesGenerateTeks();
+            let emailTujuan = "support@support.whatsapp.com";
+            let subjek = (kategoriAktif === "unban") ? "Pertanyaan Mengenai Akun yang Dinonaktifkan" : "Report Abuse Violation Request";
+            window.location.href = `mailto:${emailTujuan}?subject=${encodeURIComponent(subjek)}&body=${encodeURIComponent(teksYangDihasilkan)}`;
+        }
+
+        function panggilAlertError(pesan) {
+            const modal = document.getElementById('text-modal'); document.getElementById('modal-box-element').className = "modal-box alert-error";
+            document.getElementById('modal-title-text').innerText = "⚠️ SYSTEM ERROR"; document.getElementById('modal-content-text').innerText = pesan;
+            document.getElementById('modal-buttons-container').innerHTML = `<button class="btn-modal-alert" onclick="tutupModal()">KEMBALI</button>`;
+            modal.classList.add('active');
+        }
+
+        function panggilAlertSukses(pesan, callback) {
+            const modal = document.getElementById('text-modal'); document.getElementById('modal-box-element').className = "modal-box alert-success";
+            document.getElementById('modal-title-text').innerText = "🟢 SYSTEM NOTICE"; document.getElementById('modal-content-text').innerText = pesan;
+            document.getElementById('modal-buttons-container').innerHTML = `<button class="btn-modal-success" id="btn-ok">OK</button>`;
+            modal.classList.add('active'); document.getElementById('btn-ok').onclick = function() { tutupModal(); if(callback) callback(); };
+        }
+
+        function bukaModalTeks(nomor, teks) {
+            const modal = document.getElementById('text-modal'); document.getElementById('modal-box-element').className = "modal-box"; 
+            const title = document.getElementById('modal-title-text');
+            title.style.color = (kategoriAktif === "ban") ? "#ff416c" : "#00c6ff";
+            title.innerText = `PRATINJAU TEKS ${kategoriAktif.toUpperCase()} #${nomor}`;
+            document.getElementById('modal-content-text').innerText = teks;
+            document.getElementById('modal-buttons-container').innerHTML = `<button class="btn-modal-close" onclick="tutupModal()">TUTUP</button><button class="btn-modal-success" onclick="salinTeksModal()">SALIN TEKS</button>`;
+            modal.classList.add('active');
+        }
+        function tutupModal() { document.getElementById('text-modal').classList.remove('active'); }
+        function salinTeksModal() {
+            navigator.clipboard.writeText(document.getElementById('modal-content-text').innerText).then(() => {
+                tutupModal(); setTimeout(() => panggilAlertSukses("Berhasil menyalin naskah ke clipboard!"), 250);
+            }).catch(() => panggilAlertError("Gagal menyalin data."));
+        }
+
+        function tampilPage(pageId) {
+            document.getElementById('login-page').classList.add('hidden'); 
+            document.getElementById('register-page').classList.add('hidden'); 
+            document.getElementById('main-page').classList.add('hidden');
+            
+            document.getElementById(pageId).classList.remove('hidden');
+            
+            if(pageId !== 'main-page') { 
+                setelIntensitasHujan('normal'); 
+                document.getElementById('app-container').className = "container"; 
+            }
+        }
+
+        function prosesRegister() {
+            const user = document.getElementById('reg-user').value.trim(); 
+            const pass = document.getElementById('reg-pass').value; 
+            const pass2 = document.getElementById('reg-pass2').value;
+            
+            if(!user || !pass || !pass2) { panggilAlertError("Semua formulir wajib diisi!"); return; }
+            if(localStorage.getItem("user_" + user) !== null) { panggilAlertError(`Username sudah terdaftar!`); return; }
+            if(pass !== pass2) { panggilAlertError("Konfirmasi sandi tidak cocok!"); return; }
+            
+            localStorage.setItem("user_" + user, pass);
+            
+            panggilAlertSukses("REGISTRASI SUKSES! SILAHKAN LOGIN.", function() { tampilPage('login-page'); });
+        }
+
+        function prosesLogin() {
+            const user = document.getElementById('login-user').value.trim(); 
+            const pass = document.getElementById('login-pass').value;
+            const savedPass = localStorage.getItem("user_" + user);
+            
+            if(savedPass && savedPass === pass) {
+                localStorage.setItem("isLoggedIn", "true"); 
+                localStorage.setItem("activeUser", user);
+                currentUsername = user; 
+                
+                tampilPage('main-page'); 
+                gantiKategori('unban');
+            } else { 
+                panggilAlertError("Username atau Password salah!"); 
+            }
+        }
+
+        function logout() { 
+            localStorage.removeItem("isLoggedIn"); 
+            localStorage.removeItem("activeUser"); 
+            currentUsername = ""; 
+            tampilPage('login-page'); 
+        }
+    </script>
+</body>
+</html>
